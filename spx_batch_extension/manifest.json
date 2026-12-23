@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "SPX Batch BRs & Volumetria",
+  "version": "2.3.0",
+  "description": "Painel em aba dedicada para consulta em lote de BRs, Radar Quantitativo & Share de Volumosos (Cluster/Bairro/Cidade), Mapa de Calor com polígonos SPX e Custos de Rota.",
+  "permissions": [
+    "cookies",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://spx.shopee.com.br/*",
+    "https://viacep.com.br/*",
+    "https://brasilapi.com.br/*",
+    "https://api.bigdatacloud.net/*",
+    "https://server.arcgisonline.com/*",
+    "https://tile.openstreetmap.org/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Abrir SPX Batch BRs & Volumetria"
+  }
+}

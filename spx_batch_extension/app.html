@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>SPX Batch BRs &amp; Radar Quantitativo de Volumosos</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 18px 22px; background: #f1f5f9; color: #0f172a; }
+    .container { max-width: 1560px; margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    h1 { font-size: 20px; margin: 0; font-weight: 800; color: #0f172a; }
+    .badge { font-size: 11px; background: #ee4d2d; color: #fff; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+    .hub-tag { font-size: 12px; color: #1e40af; background: #dbeafe; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+    .saved-tag { font-size: 12px; color: #0f766e; background: #ccfbf1; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+    textarea { width: 100%; height: 82px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    textarea:focus, input:focus, select:focus { outline: 2px solid #ee4d2d; border-color: #ee4d2d; }
+
+    .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    button, .file-btn { border: none; border-radius: 8px; padding: 8px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: opacity .15s, background .15s; }
+    button:hover, .file-btn:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #ee4d2d; color: #fff; }
+    .btn-sec { background: #e2e8f0; color: #0f172a; }
+    .btn-ok { background: #0f766e; color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-stop { background: #dc2626; color: #fff; }
+    .btn-xs { padding: 4px 9px; font-size: 11px; border-radius: 6px; }
+
+    .prog-wrap { margin-top: 10px; background: #e2e8f0; border-radius: 999px; height: 8px; overflow: hidden; display: none; }
+    .prog-bar { height: 100%; background: linear-gradient(90deg, #ee4d2d, #f97316); width: 0%; transition: width 0.2s; }
+    .status-line { font-size: 12px; color: #475569; margin-top: 7px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; }
+    .kpi-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 700; }
+    .kpi-val { font-size: 21px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+    .kpi-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+    .kpi.warn .kpi-val { color: #c2410c; }
+    .kpi.teal .kpi-val { color: #0f766e; }
+    .kpi.blue .kpi-val { color: #1d4ed8; }
+    .kpi.red .kpi-val { color: #b91c1c; }
+
+    .tabs { display: flex; gap: 6px; border-bottom: 2px solid #e2e8f0; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn { background: transparent; color: #475569; border-radius: 8px 8px 0 0; padding: 10px 16px; font-size: 13px; font-weight: 700; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tab-btn.active { color: #ee4d2d; border-bottom-color: #ee4d2d; background: #fff; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; }
+    .toolbar-left, .toolbar-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input[type="text"], input[type="number"], select { padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; background: #fff; }
+    .cap-box { display: inline-flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #334155; }
+    .cap-box input { width: 58px; padding: 4px 6px; text-align: right; }
+
+    .seg { display: inline-flex; background: #e2e8f0; border-radius: 8px; padding: 3px; gap: 3px; }
+    .seg-btn { background: transparent; color: #334155; padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 6px; }
+    .seg-btn.active { background: #fff; color: #ee4d2d; box-shadow: 0 1px 2px rgba(15,23,42,.1); }
+
+    .tbl-wrap { max-height: 56vh; overflow: auto; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; position: sticky; top: 0; font-weight: 700; color: #334155; z-index: 1; }
+    tr:hover td { background: #f8fafc; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .err { color: #dc2626; font-weight: 700; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill-bulky { background: #fee2e2; color: #b91c1c; }
+    .pill-quasi { background: #ffedd5; color: #c2410c; }
+    .pill-large { background: #fef3c7; color: #b45309; }
+    .pill-norm { background: #e2e8f0; color: #334155; }
+    .pill-blue { background: #dbeafe; color: #1d4ed8; }
+    .empty-msg { text-align: center; padding: 28px; color: #64748b; font-size: 13px; }
+
+    /* Share bar inside table */
+    .bar-cell { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
+    .bar-track { width: 58px; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; flex-shrink: 0; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f97316, #dc2626); }
+    .bar-fill.teal { background: linear-gradient(90deg, #14b8a6, #0f766e); }
+
+    /* Executive Radar Cards */
+    .radar-hero { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #f8fafc; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .radar-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .radar-title { font-size: 15px; font-weight: 800; color: #fff; }
+    .radar-sub { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+    .podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .podium-card { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 12px 14px; }
+    .podium-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8; font-weight: 700; }
+    .podium-name { font-size: 16px; font-weight: 800; color: #fff; margin-top: 4px; }
+    .podium-meta { font-size: 12px; color: #fde68a; margin-top: 4px; font-weight: 600; }
+    .podium-extra { font-size: 11.5px; color: #cbd5e1; margin-top: 3px; }
+    .diag-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+    .diag-box { background: rgba(255,255,255,.06); border-left: 4px solid #38bdf8; border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.5; color: #e2e8f0; }
+    .diag-box.a { border-left-color: #ef4444; }
+    .diag-box.b { border-left-color: #f97316; }
+    .diag-box.c { border-left-color: #14b8a6; }
+    .diag-box strong { color: #fff; }
+
+    /* Interactive Map Layout */
+    .map-grid { display: grid; grid-template-columns: 1fr 365px; gap: 14px; align-items: stretch; }
+    @media (max-width: 1100px) { .map-grid { grid-template-columns: 1fr; } }
+    .map-stage { position: relative; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; background: #dce4ee; height: 630px; user-select: none; }
+    #mapCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    #mapCanvas:active { cursor: grabbing; }
+    .map-controls { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+    .map-ctrl-btn { width: 34px; height: 34px; padding: 0; justify-content: center; background: rgba(255,255,255,.95); color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; font-weight: 800; box-shadow: 0 2px 6px rgba(15,23,42,.14); }
+    .map-legend { position: absolute; left: 12px; bottom: 12px; background: rgba(255,255,255,.95); border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 12px; font-size: 11px; color: #334155; box-shadow: 0 2px 8px rgba(15,23,42,.14); z-index: 5; max-width: 290px; }
+    .legend-bar { height: 8px; border-radius: 999px; background: linear-gradient(90deg, #fef08a 0%, #fb923c 50%, #dc2626 100%); margin: 5px 0 3px; }
+    .legend-row { display: flex; justify-content: space-between; font-size: 10px; color: #64748b; }
+    .legend-dots { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; padding-top: 6px; border-top: 1px solid #e2e8f0; }
+    .ldot { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; }
+    .ldot i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,.25); }
+    .map-tooltip { position: absolute; pointer-events: none; background: rgba(15,23,42,.95); color: #f8fafc; padding: 9px 11px; border-radius: 9px; font-size: 11.5px; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 10; display: none; max-width: 280px; }
+    .map-side { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; height: 630px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+    .side-title { font-size: 15px; font-weight: 800; color: #0f172a; margin: 0; }
+    .side-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .side-k { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
+    .side-kl { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+    .side-kv { font-size: 15px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+    .side-sec { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #475569; margin-top: 4px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+    .side-item { font-size: 11.5px; padding: 6px 8px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; margin-top: 5px; }
+    .side-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .chk-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #334155; cursor: pointer; background: #f8fafc; border: 1px solid #cbd5e1; padding: 5px 9px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="title-wrap">
+        <h1>SPX Batch BRs &amp; Radar Quantitativo de Volumosos</h1>
+        <span class="badge">v2.3 &bull; Aba Dedicada</span>
+        <span class="hub-tag" id="hubTag">Hub: detectando...</span>
+      </div>
+      <span class="saved-tag" id="savedTag">Memória local ativa</span>
+    </div>
+
+    <div class="card">
+      <textarea id="brInput" placeholder="Cole os códigos BR aqui (um por linha, ou separados por vírgula/espaço)... Seus dados ficam salvos automaticamente mesmo se fechar a aba."></textarea>
+      <div class="row">
+        <button id="btnRun" class="btn-primary">Consultar Lote</button>
+        <button id="btnStop" class="btn-stop" style="display:none;">Parar</button>
+        <label class="file-btn btn-sec">
+          Importar .txt / .csv
+          <input type="file" id="fileInput" accept=".txt,.csv" style="display:none;" />
+        </label>
+        <button id="btnClear" class="btn-sec">Limpar Tudo</button>
+      </div>
+      <div class="prog-wrap" id="progWrap"><div class="prog-bar" id="progBar"></div></div>
+      <div class="status-line" id="statusLine">Cole os BRs acima e clique em Consultar Lote (mantenha uma aba da SPX logada no Chrome).</div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-lbl">Total BRs</div>
+        <div class="kpi-val" id="kpiTotal">0</div>
+        <div class="kpi-sub" id="kpiClusters">0 cluster(s) &bull; 0 cidade(s)</div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-lbl">Volumosos (L / QB / Bulky / OoS)</div>
+        <div class="kpi-val" id="kpiBulky">0</div>
+        <div class="kpi-sub" id="kpiBulkyPct">0% do lote</div>
+      </div>
+      <div class="kpi red">
+        <div class="kpi-lbl">Maior Share Volumoso (Cluster)</div>
+        <div class="kpi-val" id="kpiTopCluster" style="font-size:16px;">-</div>
+        <div class="kpi-sub" id="kpiTopClusterSub">Aguardando consulta</div>
+      </div>
+      <div class="kpi teal">
+        <div class="kpi-lbl">Volume Total (Cubagem)</div>
+        <div class="kpi-val" id="kpiVol">0,000 m³</div>
+        <div class="kpi-sub" id="kpiVolBulkySub">Volumosos: 0,000 m³ (0%)</div>
+      </div>
+      <div class="kpi blue">
+        <div class="kpi-lbl">Peso Total</div>
+        <div class="kpi-val" id="kpiWeightVal">0,0 kg</div>
+        <div class="kpi-sub" id="kpiWeightSub">Peso volumosos: 0,0 kg</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="brs">1. Consulta BRs (<span id="cntBrs">0</span>)</button>
+      <button class="tab-btn" data-tab="radar">2. Radar Quantitativo &amp; Share (<span id="cntClusters">0</span>)</button>
+      <button class="tab-btn" data-tab="map">3. Mapa de Calor &amp; Polígonos</button>
+    </div>
+
+    <!-- ABA 1: CONSULTA BRS -->
+    <div class="tab-pane active" id="pane-brs">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="text" id="filterSearch" placeholder="Filtrar BR, Cluster, Bairro, Cidade, CEP..." style="width:290px;" />
+            <select id="filterSize">
+              <option value="ALL">Todos os Tamanhos</option>
+              <option value="VOLUMOSOS">Somente Volumosos (Large / Quasi / Bulky / OoS)</option>
+              <option value="Bulky">Bulky</option>
+              <option value="Quasi Bulky">Quasi Bulky</option>
+              <option value="Large">Large</option>
+              <option value="Medium">Medium</option>
+              <option value="Small">Small</option>
+              <option value="Extra Small">Extra Small</option>
+              <option value="Out of Standard">Out of Standard</option>
+            </select>
+          </div>
+          <div class="toolbar-right">
+            <button id="btnCsv" class="btn-ok" disabled>Exportar BRs (CSV)</button>
+            <button id="btnCopy" class="btn-sec" disabled>Copiar Tabela</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>BR</th>
+                <th>Status</th>
+                <th>CEP</th>
+                <th>Size Type</th>
+                <th>Cluster</th>
+                <th>Bairro</th>
+                <th>Cidade</th>
+                <th>Destination Hub</th>
+                <th class="num">Peso (kg)</th>
+                <th class="num">Volume (m³)</th>
+                <th class="num">Comp (cm)</th>
+                <th class="num">Larg (cm)</th>
+                <th class="num">Alt (cm)</th>
+                <th>Medição</th>
+              </tr>
+            </thead>
+            <tbody id="tblBody">
+              <tr><td colspan="14" class="empty-msg">Nenhum BR consultado ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 2: RADAR QUANTITATIVO & SHARE -->
+    <div class="tab-pane" id="pane-radar">
+      <div class="radar-hero" id="radarHero">
+        <div class="radar-head">
+          <div>
+            <div class="radar-title">Resumo Quantitativo &mdash; Concentração e Share de Volumosos por Região</div>
+            <div class="radar-sub" id="radarParetoSub">Consulte um lote de BRs para identificar os clusters, bairros e cidades com maior volume e share de volumosos.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnOpenMapTop" class="btn-primary" disabled>Ver Líder no Mapa</button>
+            <button id="btnCopyExec" class="btn-ok" disabled>Copiar Resumo Quantitativo</button>
+          </div>
+        </div>
+        <div class="podium" id="radarPodium"></div>
+        <div class="diag-grid" id="radarDiag"></div>
+      </div>
+
+      <div class="card" id="top10Card" style="display:none;">
+        <div class="toolbar" style="margin-bottom:8px;">
+          <div class="toolbar-left">
+            <strong style="font-size:14px;color:#0f172a;" id="top10Title">Top 10 Ofensores de Volumosos</strong>
+            <span style="font-size:12px;color:#64748b;" id="top10Sub"></span>
+          </div>
+          <div class="toolbar-right">
+            <button id="btnCopyTop10" class="btn-sec btn-xs">Copiar Top 10</button>
+          </div>
+        </div>
+        <div id="top10Grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="seg" id="geoLevelSeg">
+              <button class="seg-btn active" data-level="cluster">Por Cluster</button>
+              <button class="seg-btn" data-level="bairro">Por Bairro</button>
+              <button class="seg-btn" data-level="cidade">Por Cidade</button>
+            </div>
+            <input type="text" id="radarSearch" placeholder="Filtrar cluster, bairro ou cidade..." style="width:220px;" />
+            <select id="clusterSort">
+              <option value="shareQty">Ordenar por Maior Qtd / Share Volumosos (%)</option>
+              <option value="shareVol">Ordenar por Maior Share Cubagem Vol. (%)</option>
+              <option value="bulky">Ordenar por Mais Bulky</option>
+              <option value="volRate">Ordenar por Taxa Interna (% Volumosos)</option>
+              <option value="weight">Ordenar por Maior Peso Volumosos (kg)</option>
+              <option value="total">Ordenar por Total de BRs</option>
+              <option value="dist">Ordenar por Distância do Hub (km)</option>
+              <option value="name">Ordenar por Nome (A-Z)</option>
+            </select>
+          </div>
+          <div class="toolbar-right">
+            <button id="btnClusterCsv" class="btn-ok" disabled>Exportar Ranking (CSV)</button>
+            <button id="btnClusterCopy" class="btn-sec" disabled>Copiar Ranking</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th id="geoColTitle">Cluster</th>
+                <th id="geoSubTitle">Cidade(s)</th>
+                <th class="num">Total BRs</th>
+                <th class="num">Volumosos</th>
+                <th class="num">Bulky</th>
+                <th class="num">Quasi Bulky</th>
+                <th class="num">Large</th>
+                <th class="num">Out of Std</th>
+                <th class="num">XS/S/M</th>
+                <th class="num">Share Qtd Vol.</th>
+                <th class="num">Share Cubagem</th>
+                <th class="num">Taxa Vol.</th>
+                <th class="num">Vol. Volum. (m³)</th>
+                <th class="num">Peso Vol. (kg)</th>
+                <th class="num">Dist. Hub (km)</th>
+                <th>Mapa</th>
+              </tr>
+            </thead>
+            <tbody id="clusterBody">
+              <tr><td colspan="16" class="empty-msg">Consulte um lote de BRs para gerar o radar quantitativo por região.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 3: MAPA DE CALOR & POLÍGONOS -->
+    <div class="tab-pane" id="pane-map">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <select id="mapMetric">
+              <option value="shareQty">Cor por Share de Qtd Volumosos (%)</option>
+              <option value="shareVol">Cor por Share de Cubagem Volumosa (% m³)</option>
+              <option value="bulky">Cor por Quantidade de Bulky</option>
+              <option value="volRate">Cor por Taxa Interna (% Volumosos na Região)</option>
+            </select>
+            <select id="mapStyle">
+              <option value="arcgis_street">Mapa: Ruas (ArcGIS)</option>
+              <option value="arcgis_gray">Mapa: Limpo Cinza (ArcGIS)</option>
+              <option value="osm">Mapa: OpenStreetMap</option>
+              <option value="arcgis_sat">Mapa: Satélite (ArcGIS)</option>
+            </select>
+            <label class="chk-lbl"><input type="checkbox" id="chkPolys" checked /> Polígonos Clusters</label>
+            <label class="chk-lbl"><input type="checkbox" id="chkPins" checked /> Pinos Pacotes</label>
+            <label class="chk-lbl"><input type="checkbox" id="chkOnlyVol" checked /> Só Volumosos</label>
+            <label class="chk-lbl"><input type="checkbox" id="chkLabels" checked /> Nomes + Qtd</label>
+            <label class="chk-lbl"><input type="checkbox" id="chkRings" checked /> Raios Hub (10/20/30km)</label>
+          </div>
+          <div class="toolbar-right">
+            <button id="btnMapFit" class="btn-sec">Enquadrar Região</button>
+            <button id="btnMapHub" class="btn-sec">Focar Hub</button>
+            <button id="btnMapPng" class="btn-dark">Baixar Mapa (PNG)</button>
+          </div>
+        </div>
+
+        <div class="map-grid">
+          <div class="map-stage" id="mapStage">
+            <canvas id="mapCanvas"></canvas>
+            <div class="map-controls">
+              <button class="map-ctrl-btn" id="btnZoomIn" title="Aproximar">+</button>
+              <button class="map-ctrl-btn" id="btnZoomOut" title="Afastar">&minus;</button>
+            </div>
+            <div class="map-legend">
+              <div style="font-weight:700;" id="legendTitle">Concentração Quantitativa (Share Volumosos)</div>
+              <div class="legend-bar"></div>
+              <div class="legend-row"><span>Menor share</span><span>Médio</span><span>Maior concentração</span></div>
+              <div class="legend-dots">
+                <span class="ldot"><i style="background:#dc2626;"></i>Bulky / OoS</span>
+                <span class="ldot"><i style="background:#f97316;"></i>Quasi Bulky</span>
+                <span class="ldot"><i style="background:#eab308;"></i>Large</span>
+                <span class="ldot"><i style="background:#64748b;"></i>XS/S/M</span>
+                <span class="ldot"><i style="background:#2563eb;"></i>Hub SPX</span>
+              </div>
+            </div>
+            <div class="map-tooltip" id="mapTooltip"></div>
+          </div>
+
+          <div class="map-side" id="mapSide">
+            <h3 class="side-title">Raio-X Quantitativo da Região</h3>
+            <div style="font-size:12px;color:#64748b;line-height:1.5;">
+              Clique em qualquer <b>polígono de Cluster</b> no mapa (ou clique em <b>Mapa</b> no Radar) para ver o quantitativo detalhado: breakdown por tamanho (Bulky / Quasi Bulky / Large), bairros internos, cubagem, peso e maiores pacotes da região.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

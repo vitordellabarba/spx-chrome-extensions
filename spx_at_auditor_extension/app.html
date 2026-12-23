@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>SPX Auditor de ATs &amp; Realocação Fora de Rota</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 18px 22px; background: #f1f5f9; color: #0f172a; }
+    .container { max-width: 1580px; margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    h1 { font-size: 20px; margin: 0; font-weight: 800; color: #0f172a; }
+    .badge { font-size: 11px; background: #ee4d2d; color: #fff; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+    .hub-tag { font-size: 12px; color: #1e40af; background: #dbeafe; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+    .saved-tag { font-size: 12px; color: #0f766e; background: #ccfbf1; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+    .card-title { font-size: 14px; font-weight: 800; color: #0f172a; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .setup-grid { display: grid; grid-template-columns: 1.15fr 1.85fr; gap: 14px; }
+    @media (max-width: 1100px) { .setup-grid { grid-template-columns: 1fr; } }
+
+    input[type="text"], input[type="number"], select, textarea {
+      padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; background: #fff; color: #0f172a;
+    }
+    textarea { width: 100%; height: 74px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #ee4d2d; border-color: #ee4d2d; }
+
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button { border: none; border-radius: 8px; padding: 8px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: opacity .15s, background .15s; }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #ee4d2d; color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-ok { background: #0f766e; color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-sec { background: #e2e8f0; color: #0f172a; }
+    .btn-stop { background: #dc2626; color: #fff; }
+    .btn-xs { padding: 4px 9px; font-size: 11px; border-radius: 6px; }
+
+    .cluster-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; max-height: 150px; overflow: auto; background: #f8fafc; display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip { font-size: 11px; padding: 4px 8px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; user-select: none; font-weight: 600; }
+    .chip.on { background: #ee4d2d; color: #fff; border-color: #ee4d2d; }
+
+    .at-picker { border: 1px solid #cbd5e1; border-radius: 8px; max-height: 245px; overflow: auto; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 9px; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; position: sticky; top: 0; font-weight: 700; color: #334155; z-index: 1; }
+    tr:hover td { background: #f8fafc; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.wrap { white-space: normal; min-width: 190px; max-width: 310px; line-height: 1.35; }
+
+    .prog-wrap { margin-top: 10px; background: #e2e8f0; border-radius: 999px; height: 8px; overflow: hidden; display: none; }
+    .prog-bar { height: 100%; background: linear-gradient(90deg, #ee4d2d, #f97316); width: 0%; transition: width 0.2s; }
+    .status-line { font-size: 12px; color: #475569; margin-top: 7px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; }
+    .kpi-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 700; }
+    .kpi-val { font-size: 22px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+    .kpi-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+    .kpi.red .kpi-val { color: #dc2626; }
+    .kpi.warn .kpi-val { color: #d97706; }
+    .kpi.teal .kpi-val { color: #0f766e; }
+    .kpi.blue .kpi-val { color: #2563eb; }
+
+    .tabs { display: flex; gap: 6px; border-bottom: 2px solid #e2e8f0; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn { background: transparent; color: #475569; border-radius: 8px 8px 0 0; padding: 10px 16px; font-size: 13px; font-weight: 700; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tab-btn.active { color: #ee4d2d; border-bottom-color: #ee4d2d; background: #fff; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; }
+    .toolbar-left, .toolbar-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .tbl-wrap { max-height: 58vh; overflow: auto; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill-crit { background: #fee2e2; color: #b91c1c; }
+    .pill-warn { background: #fef3c7; color: #b45309; }
+    .pill-ok { background: #dcfce7; color: #15803d; }
+    .pill-blue { background: #dbeafe; color: #1d4ed8; }
+    .pill-norm { background: #e2e8f0; color: #334155; }
+    .chk-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #334155; cursor: pointer; background: #f8fafc; border: 1px solid #cbd5e1; padding: 5px 9px; border-radius: 8px; }
+    .empty-msg { text-align: center; padding: 28px; color: #64748b; font-size: 13px; }
+
+    .at-badge { display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 7px; font-size: 11.5px; line-height: 1.35; }
+    .at-badge.dest { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .at-badge.none { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .cage { display: inline-block; background: #0f172a; color: #fff; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 4px; }
+    .cage.dest { background: #0f766e; }
+
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; margin-top: 10px; }
+    .guide-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; background: #f8fafc; }
+    .guide-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed #cbd5e1; }
+    .guide-row { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 9px; margin-top: 6px; font-size: 11.5px; line-height: 1.4; }
+
+    /* Mapa de Divergencia */
+    .map-grid { display: grid; grid-template-columns: 1fr 350px; gap: 14px; }
+    @media (max-width: 1080px) { .map-grid { grid-template-columns: 1fr; } }
+    .map-stage { position: relative; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; background: #dce4ee; height: 610px; user-select: none; }
+    #mapCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    #mapCanvas:active { cursor: grabbing; }
+    .map-controls { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+    .map-ctrl-btn { width: 34px; height: 34px; padding: 0; justify-content: center; background: rgba(255,255,255,.95); color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; font-weight: 800; box-shadow: 0 2px 6px rgba(15,23,42,.14); }
+    .map-legend { position: absolute; left: 12px; bottom: 12px; background: rgba(255,255,255,.95); border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 12px; font-size: 11px; color: #334155; box-shadow: 0 2px 8px rgba(15,23,42,.14); z-index: 5; }
+    .map-tooltip { position: absolute; pointer-events: none; background: rgba(15,23,42,.95); color: #f8fafc; padding: 9px 11px; border-radius: 9px; font-size: 11.5px; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 10; display: none; max-width: 280px; }
+    .map-side { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; height: 610px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="title-wrap">
+        <h1>SPX Auditor de ATs &amp; Fora de Rota</h1>
+        <span class="badge">v1.0 &bull; Pré-Expedição</span>
+        <span class="hub-tag" id="hubTag">Hub: detectando...</span>
+      </div>
+      <span class="saved-tag" id="savedTag">Memória local ativa</span>
+    </div>
+
+    <!-- PAINEL DE SELEÇÃO DE ATS -->
+    <div class="card">
+      <div class="card-title">
+        <span>Passo 1: Carregar ATs Prontas e Selecionar Regiões para Conferência</span>
+        <div class="row">
+          <button id="btnRefreshATs" class="btn-blue">Carregar ATs do Hub</button>
+          <button id="btnClearAll" class="btn-sec">Limpar Tudo</button>
+        </div>
+      </div>
+
+      <div class="setup-grid">
+        <div>
+          <div class="row" style="margin-bottom:8px;">
+            <select id="atSearchType">
+              <option value="0">Todas as ATs recentes</option>
+              <option value="3">Somente Confirmadas (Assigned / Handed over)</option>
+              <option value="2">Aguardando Motorista (Pending Driver)</option>
+              <option value="1">Aguardando Agência (Pending Agency)</option>
+            </select>
+            <select id="atPoolPages">
+              <option value="2">Indexar últimas 100 ATs (para Destino)</option>
+              <option value="4" selected>Indexar últimas 200 ATs (para Destino)</option>
+              <option value="8">Indexar últimas 400 ATs (para Destino)</option>
+            </select>
+          </div>
+
+          <div style="font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px;">
+            Filtrar por Clusters com maiores incidentes (clique para marcar):
+            <button id="btnAllClusters" class="btn-sec btn-xs" style="margin-left:6px;">Limpar filtro</button>
+          </div>
+          <input type="text" id="clusterFilterTxt" placeholder="Buscar cluster (ex: FOR_Jangurussu, MAR_, CAS_)..." style="width:100%;margin-bottom:6px;" />
+          <div class="cluster-box" id="clusterChips">
+            <span style="font-size:11.5px;color:#64748b;">Clique em "Carregar ATs do Hub" para listar os clusters...</span>
+          </div>
+
+          <div style="font-size:11.5px;font-weight:700;color:#334155;margin:8px 0 4px;">
+            Ou cole IDs de ATs específicas (opcional — ex: AT20261209ELU0T):
+          </div>
+          <textarea id="atIdInput" placeholder="Cole os códigos AT (um por linha ou separados por vírgula) e clique em Buscar ATs Coladas..."></textarea>
+          <div class="row" style="margin-top:6px;">
+            <button id="btnFetchPastedATs" class="btn-sec">Buscar ATs Coladas</button>
+            <label class="chk-lbl" title="Verifica também o OnHold anterior e GPS real do motorista em cada BR (um pouco mais lento)">
+              <input type="checkbox" id="chkCheckHistory" /> Checar histórico Fora de Rota (recipient_info)
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <div class="toolbar" style="margin-bottom:6px;">
+            <div class="toolbar-left">
+              <strong style="font-size:12.5px;">ATs Disponíveis (<span id="atAvailCount">0</span>) &bull; Selecionadas: <span id="atSelCount" style="color:#ee4d2d;">0</span></strong>
+              <select id="atStatusFilter">
+                <option value="OPEN">Abertas / Em Operação (exceto Complete/Canceled)</option>
+                <option value="PROCESSING">Somente Processing / Processed / Created</option>
+                <option value="ASSIGNED">Somente Assigned</option>
+                <option value="ALL">Todos os Status (incluindo Complete)</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <button id="btnSelectVisibleATs" class="btn-sec btn-xs">Marcar Visíveis</button>
+              <button id="btnUnselectAllATs" class="btn-sec btn-xs">Desmarcar</button>
+            </div>
+          </div>
+
+          <div class="at-picker">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:28px;"><input type="checkbox" id="chkMasterAT" /></th>
+                  <th>AT ID</th>
+                  <th>Gaiola</th>
+                  <th>Cluster</th>
+                  <th>Cidade / Bairro</th>
+                  <th>Status</th>
+                  <th class="num">BRs</th>
+                  <th>Motorista</th>
+                </tr>
+              </thead>
+              <tbody id="atPickerBody">
+                <tr><td colspan="8" class="empty-msg">Clique em "Carregar ATs do Hub" para listar as ATs prontas.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="row" style="margin-top:10px;justify-content:space-between;">
+            <div class="row">
+              <button id="btnAuditRun" class="btn-primary" disabled>Conferir Fora de Rota nas ATs Marcadas</button>
+              <button id="btnStop" class="btn-stop" style="display:none;">Parar</button>
+            </div>
+            <label class="chk-lbl" title="Sugere somente ATs que ainda não finalizaram (exclui Complete e Canceled)">
+              <input type="checkbox" id="chkOnlyOpenDest" checked /> Sugerir só ATs abertas como destino
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="prog-wrap" id="progWrap"><div class="prog-bar" id="progBar"></div></div>
+      <div class="status-line" id="statusLine">Mantenha uma aba da SPX logada no Chrome e clique em "Carregar ATs do Hub".</div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-lbl">ATs Conferidas / BRs</div>
+        <div class="kpi-val" id="kpiAudit">0 / 0</div>
+        <div class="kpi-sub" id="kpiAtPool">0 ATs indexadas como destino</div>
+      </div>
+      <div class="kpi red">
+        <div class="kpi-lbl">Fora de Rota Crítico</div>
+        <div class="kpi-val" id="kpiCrit">0</div>
+        <div class="kpi-sub" id="kpiCritSub">0% dos BRs auditados</div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-lbl">Suspeitos / Divisa</div>
+        <div class="kpi-val" id="kpiWarn">0</div>
+        <div class="kpi-sub">Conferir etiqueta física</div>
+      </div>
+      <div class="kpi teal">
+        <div class="kpi-lbl">Com AT Destino Encontrada</div>
+        <div class="kpi-val" id="kpiReloc">0</div>
+        <div class="kpi-sub" id="kpiNoDest">0 sem AT aberta no cluster destino</div>
+      </div>
+      <div class="kpi blue">
+        <div class="kpi-lbl">Pior Cluster / AT Incidente</div>
+        <div class="kpi-val" id="kpiWorst" style="font-size:15px;">-</div>
+        <div class="kpi-sub" id="kpiWorstSub">Aguardando conferência</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="reloc">1. Plano de Realocação (<span id="cntReloc">0</span>)</button>
+      <button class="tab-btn" data-tab="guide">2. Resumo por AT &amp; Guia de Gaiola</button>
+      <button class="tab-btn" data-tab="all">3. Todos os BRs Conferidos (<span id="cntAll">0</span>)</button>
+      <button class="tab-btn" data-tab="map">4. Mapa de Divergência (Pin &rarr; Real)</button>
+    </div>
+
+    <!-- ABA 1: PLANO DE REALOCAÇÃO -->
+    <div class="tab-pane active" id="pane-reloc">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="text" id="relocSearch" placeholder="Filtrar BR, AT Origem, AT Destino, Gaiola, Bairro..." style="width:300px;" />
+            <select id="relocLevelFilter">
+              <option value="FLAGGED">Críticos + Suspeitos</option>
+              <option value="CRIT">Somente Críticos (Fora de Rota Confirmado)</option>
+              <option value="WARN">Somente Suspeitos / Divisa</option>
+            </select>
+          </div>
+          <div class="toolbar-right">
+            <button id="btnExportRelocCsv" class="btn-ok" disabled>Exportar Realocação (CSV)</button>
+            <button id="btnCopyReloc" class="btn-sec" disabled>Copiar Plano de Realocação</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Risco</th>
+                <th>BR</th>
+                <th>AT Origem (Gaiola &bull; Cluster)</th>
+                <th>Onde o Pin Caiu</th>
+                <th>CEP Real &rarr; Endereço (ViaCEP)</th>
+                <th class="num">Desvio</th>
+                <th>Motivo da Divergência</th>
+                <th>Cluster Correto</th>
+                <th>AT Destino Sugerida (Realocar para)</th>
+                <th>Mapa</th>
+              </tr>
+            </thead>
+            <tbody id="relocBody">
+              <tr><td colspan="10" class="empty-msg">Selecione as ATs acima e clique em "Conferir Fora de Rota nas ATs Marcadas".</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 2: RESUMO POR AT & GUIA DE GAIOLA -->
+    <div class="tab-pane" id="pane-guide">
+      <div class="card">
+        <div class="card-title">
+          <span>Taxa de Erro por AT Auditada (Regiões / ATs com Maior Incidente)</span>
+          <button id="btnCopyGuide" class="btn-ok" disabled>Copiar Guia de Remanejamento (WhatsApp)</button>
+        </div>
+        <div class="tbl-wrap" style="max-height:30vh;">
+          <table>
+            <thead>
+              <tr>
+                <th>AT Origem</th>
+                <th>Gaiola</th>
+                <th>Cluster</th>
+                <th>Cidade / Bairro AT</th>
+                <th>Motorista</th>
+                <th class="num">BRs Conferidos</th>
+                <th class="num">Críticos</th>
+                <th class="num">Suspeitos</th>
+                <th class="num">% Fora de Rota</th>
+                <th>Principais Destinos de Realocação</th>
+              </tr>
+            </thead>
+            <tbody id="atSummaryBody">
+              <tr><td colspan="10" class="empty-msg">Nenhuma AT conferida ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Guia Prático de Chão de Hub &mdash; Tirar da AT/Gaiola de Origem &rarr; Entregar na AT/Gaiola de Destino</span>
+          <select id="guideGroupMode">
+            <option value="origin">Agrupar por AT Origem (Tirar de...)</option>
+            <option value="dest">Agrupar por AT Destino (Levar para...)</option>
+          </select>
+        </div>
+        <div class="guide-grid" id="guideGrid">
+          <div style="font-size:12.5px;color:#64748b;">Os cards de remanejamento aparecem aqui após conferir as ATs.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 3: TODOS OS BRS CONFERIDOS -->
+    <div class="tab-pane" id="pane-all">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="text" id="allSearch" placeholder="Buscar qualquer BR, AT, Cluster, CEP, Bairro..." style="width:280px;" />
+            <select id="allStatusFilter">
+              <option value="ALL">Todos (OK + Suspeitos + Críticos)</option>
+              <option value="OK">Somente OK</option>
+              <option value="CRIT">Somente Críticos</option>
+              <option value="WARN">Somente Suspeitos</option>
+            </select>
+          </div>
+          <div class="toolbar-right">
+            <button id="btnExportAllCsv" class="btn-ok" disabled>Exportar Tudo (CSV)</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Status Conf.</th>
+                <th>BR</th>
+                <th>AT Origem</th>
+                <th>Gaiola</th>
+                <th>Cluster AT</th>
+                <th>Cluster Pin</th>
+                <th>CEP</th>
+                <th>Bairro Real (CEP)</th>
+                <th>Cidade Real (CEP)</th>
+                <th class="num">Desvio (km)</th>
+                <th>Cluster Correto</th>
+                <th>AT Destino</th>
+                <th>Status Pedido</th>
+              </tr>
+            </thead>
+            <tbody id="allBody">
+              <tr><td colspan="13" class="empty-msg">Nenhum BR conferido ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 4: MAPA DE DIVERGÊNCIA -->
+    <div class="tab-pane" id="pane-map">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <select id="mapStyle">
+              <option value="arcgis_street">Mapa: Ruas (ArcGIS)</option>
+              <option value="arcgis_gray">Mapa: Limpo Cinza (ArcGIS)</option>
+              <option value="osm">Mapa: OpenStreetMap</option>
+              <option value="arcgis_sat">Mapa: Satélite (ArcGIS)</option>
+            </select>
+            <label class="chk-lbl"><input type="checkbox" id="chkMapPolys" checked /> Polígonos Clusters</label>
+            <label class="chk-lbl"><input type="checkbox" id="chkMapVectors" checked /> Linhas Pin &rarr; Local Real</label>
+            <label class="chk-lbl"><input type="checkbox" id="chkMapOnlyFlagged" checked /> Mostrar só Fora de Rota</label>
+          </div>
+          <div class="toolbar-right">
+            <button id="btnMapFit" class="btn-sec">Enquadrar Divergências</button>
+            <button id="btnMapPng" class="btn-dark">Baixar Mapa (PNG)</button>
+          </div>
+        </div>
+
+        <div class="map-grid">
+          <div class="map-stage" id="mapStage">
+            <canvas id="mapCanvas"></canvas>
+            <div class="map-controls">
+              <button class="map-ctrl-btn" id="btnZoomIn">+</button>
+              <button class="map-ctrl-btn" id="btnZoomOut">&minus;</button>
+            </div>
+            <div class="map-legend">
+              <b>Legenda de Divergência</b><br/>
+              <span style="color:#dc2626;">&#9679; Pin Errado (AT Origem)</span> &nbsp;
+              <span style="color:#0f766e;">&#9670; Local Real (CEP/Rua)</span><br/>
+              <span style="color:#dc2626;">&mdash;&mdash; Vetor de Desvio (Pin &rarr; Real)</span> &nbsp;
+              <span style="color:#2563eb;">&#9679; Hub</span>
+            </div>
+            <div class="map-tooltip" id="mapTooltip"></div>
+          </div>
+
+          <div class="map-side" id="mapSide">
+            <h3 style="margin:0;font-size:15px;">Inspetor de Divergência</h3>
+            <div style="font-size:12px;color:#64748b;line-height:1.5;">
+              Clique em um pacote na aba <b>Plano de Realocação</b> (botão <b>Mapa</b>) ou clique em qualquer ponto/vetor vermelho no mapa para visualizar exatamente onde o Pin caiu vs onde o pacote deveria estar e qual AT recebe ele.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

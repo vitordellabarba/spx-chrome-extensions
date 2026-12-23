@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "SPX Auditor de ATs & Fora de Rota",
+  "version": "1.0.0",
+  "description": "Conferência automática de ATs prontas na SPX para identificar BRs fora de rota (Pin vs CEP/Bairro/Polígono) e sugerir a AT correta de realocação.",
+  "permissions": [
+    "cookies",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://spx.shopee.com.br/*",
+    "https://viacep.com.br/*",
+    "https://brasilapi.com.br/*",
+    "https://geocode.arcgis.com/*",
+    "https://server.arcgisonline.com/*",
+    "https://tile.openstreetmap.org/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Abrir SPX Auditor de ATs & Fora de Rota"
+  }
+}
